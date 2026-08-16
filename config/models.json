@@ -1,0 +1,25 @@
+{
+  "roles": {
+    "scout": {
+      "provider": "openrouter",
+      "model": "qwen/qwen3-coder-next",
+      "temperature": 0.1,
+      "providerRouting": { "order": ["parasail"], "allow_fallbacks": false },
+      "budget": { "maxToolCalls": 60, "maxWallTimeMs": 300000 }
+    },
+    "worker": {
+      "provider": "openrouter",
+      "model": "qwen/qwen3-coder-next",
+      "temperature": 0.1,
+      "providerRouting": { "order": ["parasail"], "allow_fallbacks": false },
+      "budget": { "maxToolCalls": 120, "maxWallTimeMs": 600000 }
+    },
+    "tester": {
+      "provider": "openrouter",
+      "model": "qwen/qwen3-coder-next",
+      "temperature": 0.1,
+      "providerRouting": { "order": ["parasail"], "allow_fallbacks": false },
+      "budget": { "maxToolCalls": 80, "maxWallTimeMs": 600000 }
+    }
+  }
+}
