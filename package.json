@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "MCP server (stdio) scaffold for cheap-coder: handshake + ping tool, telemetry JSONL, model config.",
+  "description": "MCP server (stdio) exposing cheap coding workers (Qwen3-Coder-Next via OpenRouter): explore/implement/test tools, git worktree isolation, JSONL telemetry.",
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc",

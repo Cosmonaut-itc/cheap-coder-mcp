@@ -1,16 +1,33 @@
 # cheap-coder-mcp
 
-Servidor MCP (Model Context Protocol) con transporte stdio. Este es el
-scaffold V1: arranca, responde al handshake MCP y expone una unica tool de
-diagnostico (`cheap_coder_ping`). Las tools reales (`explore`, `implement`,
-`test`) se añadiran en tickets posteriores sobre esta base — que ya incluye
-el modulo de telemetria JSONL (`src/telemetry/usage.ts`) y la configuracion
-de modelos por rol (`config/models.json`) listos para reutilizar.
+Servidor MCP (stdio) que expone workers baratos de código — Qwen3-Coder-Next
+vía OpenRouter con pin a Parasail — para que un orquestador premium (Claude
+Code, Codex) delegue exploración, cambios acotados y tests **antes** de gastar
+su propio contexto leyendo el repo. Harness del worker: pi SDK
+(`@earendil-works/pi-coding-agent`), un subproceso por tarea.
+
+## Tools
+
+| Tool | Rol | Permisos | Presupuesto default |
+|------|-----|----------|---------------------|
+| `cheap_coder_explore` | scout | solo lectura (read/grep/find/ls) | 60 tool calls · 5 min |
+| `cheap_coder_implement` | worker | escribe en worktree aislado | 120 tool calls · 10 min |
+| `cheap_coder_test` | tester | ejecuta tests en worktree aislado | 80 tool calls · 10 min |
+
+Las tres comparten input (`task`, `repoPath` absoluto, `paths`, `constraints`,
+`budget` como override parcial) y Envelope de salida (`taskId`, `status
+completed|escalated`, `report` por rol, `worktree`, `telemetry`). `escalated`
+no es error: el parcial y el worktree sobreviven. `cheap_coder_ping` queda
+como tool de diagnóstico. Contratos completos en `src/tools/*.ts`;
+vocabulario del dominio en `CONTEXT.md`.
+
+Costo observado con caching: ~$0.004–0.01 por tarea.
 
 ## Requisitos
 
 - Node.js v20+ (probado con v26).
-- npm.
+- `.env` en la raíz con `OPENROUTER_API_KEY=…` (ignorado por git; la key
+  nunca entra al repo).
 
 ## Comandos
 
@@ -18,23 +35,54 @@ de modelos por rol (`config/models.json`) listos para reutilizar.
 npm install       # instala dependencias
 npm run typecheck # tsc --noEmit
 npm run build     # compila a dist/
-npm test          # vitest run
+npm test          # vitest run (136 tests)
 npm start         # node dist/server.js (requiere build previo)
-npm run dev        # tsx src/server.ts (requiere tsx, ya incluido como devDep)
+npm run dev       # tsx src/server.ts
 ```
 
-## Arquitectura minima
+## Registro en el orquestador
 
-- `src/server.ts` — `createServer()` construye el `McpServer` y registra
-  `cheap_coder_ping`; `main()` lo conecta a `StdioServerTransport`. Todo el
-  logging de arranque va a `stderr` (stdout esta reservado para JSON-RPC).
-- `src/telemetry/usage.ts` — schema Zod `TelemetryEvent` + `appendTelemetry()`
-  para hacer append atomico de eventos JSONL a `telemetry/usage.jsonl`
-  (configurable via parametro o `CHEAP_CODER_TELEMETRY_PATH`).
-- `src/config.ts` — `loadModelsConfig()` carga y valida `config/models.json`
-  (presupuestos y enrutamiento de proveedor por rol: scout/worker/tester).
+Claude Code (scope user):
 
-## Registro en Claude Code / Codex
+```bash
+claude mcp add cheap-coder -s user -- \
+  node --env-file=<repo>/.env <repo>/dist/server.js
+```
 
-Pendiente: se añadira como servidor MCP stdio (`node dist/server.js`) en la
-configuracion del cliente correspondiente en un ticket posterior.
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.cheap-coder]
+command = "node"
+args = ["--env-file=<repo>/.env", "<repo>/dist/server.js"]
+tool_timeout_sec = 900 # el default (60s) cortaría los budgets de 5–10 min
+```
+
+La política de qué delegar vive en `~/.agents/docs/agent-routing.md`; la guía
+de transporte (input, Envelope, veto, cierre de worktree) en
+`~/.agents/docs/cheap-coder-workers.md` (repo
+[personal-agent-orchestration](https://github.com/Cosmonaut-itc/personal-agent-orchestration)).
+
+## Arquitectura
+
+- `src/server.ts` — construye el `McpServer` y registra las tools; todo el
+  logging va a stderr (stdout está reservado para JSON-RPC).
+- `src/tools/` — explore/implement/test más helpers compartidos del Envelope
+  (truncado server-side, `taskId`, validación de paths, raíz git).
+- `src/harness/` — seam `WorkerHarness` y adapter `PiSdkHarness`: runner en
+  subproceso por rol, pin Parasail vía `model.compat.openRouterRouting`, un
+  turno de repair para JSON inválido.
+- `src/worktree/` — worktrees por tarea en `../.cheap-coder/worktrees/task-<id>`
+  (branch `cheap-coder/task-<id>`), conservados en `completed` y `escalated`;
+  `changedFiles`/`diffSummary` se derivan solo de git.
+- `src/telemetry/usage.ts` — append atómico JSONL a `telemetry/usage.jsonl`
+  (configurable vía `CHEAP_CODER_TELEMETRY_PATH`).
+- `config/models.json` — modelo, pin de provider y budgets por rol.
+
+Más detalle: `docs/cheap-coder-mcp-architecture.md` y `HANDOFF.md`.
+
+## Limitación conocida
+
+El bash del worker (roles worker/tester) ve la API key de OpenRouter — pi no
+expone filtrado de env. Delega solo sobre repos confiables y tareas sin
+secretos en juego.
