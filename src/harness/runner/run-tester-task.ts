@@ -6,7 +6,7 @@
 // resolucion SEN-751: implement y test comparten Report shape), por eso este
 // runner reutiliza parseWorkerOutput y un prompt de repair identico al de
 // run-worker-task.ts. Toda la logica compartida con otros roles (parseo de
-// TaskSpec, pin de proveedor Parasail, budget dual, unico turno de repair,
+// TaskSpec, pin de proveedor, budget dual, unico turno de repair,
 // emit final) vive en run-role-task-core.ts (runRoleTaskEntrypoint); este
 // archivo solo aporta la etiqueta de rol.
 //

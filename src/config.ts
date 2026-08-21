@@ -18,6 +18,31 @@ const budgetSchema = z.object({
   maxWallTimeMs: z.number().int().positive(),
 });
 
+/**
+ * Definicion de un modelo que el catalogo built-in de pi NO conoce (p.ej.
+ * `stealth/ox-alpha`: `ModelRuntime.getModel()` devuelve undefined para el).
+ * Los campos son los del objeto Model del pi SDK; el runner la usa como
+ * fallback para construir el Model a mano. `openRouterRouting` NO va aqui:
+ * el pin de proveedor viene siempre de `providerRouting` del rol y lo estampa
+ * el runner (src/harness/runner/run-role-task-core.ts).
+ */
+const modelDefinitionSchema = z.object({
+  name: z.string().min(1),
+  api: z.string().min(1),
+  baseUrl: z.string().min(1),
+  reasoning: z.boolean(),
+  input: z.array(z.string()).min(1),
+  cost: z.object({
+    input: z.number().nonnegative(),
+    output: z.number().nonnegative(),
+    cacheRead: z.number().nonnegative(),
+    cacheWrite: z.number().nonnegative(),
+  }),
+  contextWindow: z.number().int().positive(),
+  maxTokens: z.number().int().positive(),
+  compat: z.record(z.unknown()).optional(),
+});
+
 /** Configuracion de modelo para un rol (scout, worker, tester, ...). */
 const roleConfigSchema = z.object({
   provider: z.string().min(1),
@@ -25,10 +50,17 @@ const roleConfigSchema = z.object({
   temperature: z.number().min(0).max(2),
   providerRouting: providerRoutingSchema,
   budget: budgetSchema,
+  /**
+   * Lo adjunta el loader desde `modelDefinitions` cuando el catalogo del
+   * archivo define este `model`; ausente para modelos que pi ya conoce.
+   */
+  definition: modelDefinitionSchema.optional(),
 });
 
 /** Shape completo de config/models.json. */
 export const modelsConfigSchema = z.object({
+  /** Catalogo por id de modelo; opcional (solo hace falta para ids que pi desconoce). */
+  modelDefinitions: z.record(modelDefinitionSchema).optional(),
   roles: z.object({
     scout: roleConfigSchema,
     worker: roleConfigSchema,
@@ -36,6 +68,7 @@ export const modelsConfigSchema = z.object({
   }),
 });
 
+export type ModelDefinition = z.infer<typeof modelDefinitionSchema>;
 export type RoleConfig = z.infer<typeof roleConfigSchema>;
 export type ModelsConfig = z.infer<typeof modelsConfigSchema>;
 
@@ -51,8 +84,10 @@ export const DEFAULT_MODELS_CONFIG_PATH = path.join(
 
 /**
  * Carga y valida config/models.json (o la ruta indicada) contra
- * modelsConfigSchema. Lanza un error legible si el archivo no existe, no es
- * JSON valido, o no cumple el shape esperado.
+ * modelsConfigSchema, y adjunta a cada rol la `definition` del catalogo
+ * `modelDefinitions` cuyo id coincide con su `model` (si existe). Lanza un
+ * error legible si el archivo no existe, no es JSON valido, o no cumple el
+ * shape esperado.
  */
 export function loadModelsConfig(
   filePath: string = DEFAULT_MODELS_CONFIG_PATH,
@@ -82,5 +117,14 @@ export function loadModelsConfig(
     );
   }
 
-  return result.data;
+  const config = result.data;
+  const definitions = config.modelDefinitions;
+  if (definitions) {
+    for (const role of Object.values(config.roles)) {
+      // Un rol con `definition` explicita gana sobre el catalogo.
+      role.definition = role.definition ?? definitions[role.model];
+    }
+  }
+
+  return config;
 }

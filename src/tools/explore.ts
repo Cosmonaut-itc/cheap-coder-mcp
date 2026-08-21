@@ -242,6 +242,7 @@ export function registerExploreTool(server: McpServer, deps: ExploreToolDeps): v
           model: roleConfig.model,
           temperature: roleConfig.temperature,
           providerRouting: roleConfig.providerRouting,
+          definition: roleConfig.definition,
         },
         prompt,
       };

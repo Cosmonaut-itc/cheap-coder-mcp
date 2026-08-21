@@ -2,8 +2,8 @@
 // src/harness/runner/run-worker-task.ts
 //
 // Entrypoint delgado del rol "worker" (cheap_coder_implement). Toda la
-// logica compartida con otros roles (parseo de TaskSpec, pin de proveedor
-// Parasail, budget dual, unico turno de repair, emit final) vive en
+// logica compartida con otros roles (parseo de TaskSpec, pin de proveedor,
+// budget dual, unico turno de repair, emit final) vive en
 // run-role-task-core.ts (runRoleTaskEntrypoint); este archivo solo aporta lo
 // especifico del rol: como se parsea la salida del modelo y el prompt de
 // repair con el shape de WorkerReport (ver workerReportSchema en

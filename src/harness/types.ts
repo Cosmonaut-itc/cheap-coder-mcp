@@ -25,12 +25,38 @@ const budgetSchema = z.object({
   maxWallTimeMs: z.number().int().positive(),
 });
 
+/**
+ * Definicion de un modelo ausente del catalogo built-in de pi. Mismo shape
+ * que `modelDefinitions` en config/models.json (src/config.ts), duplicado
+ * aqui por la misma razon que providerRoutingSchema. El runner solo la usa
+ * si `ModelRuntime.getModel()` devuelve undefined.
+ */
+const modelDefinitionSchema = z.object({
+  name: z.string().min(1),
+  api: z.string().min(1),
+  baseUrl: z.string().min(1),
+  reasoning: z.boolean(),
+  input: z.array(z.string()).min(1),
+  cost: z.object({
+    input: z.number().nonnegative(),
+    output: z.number().nonnegative(),
+    cacheRead: z.number().nonnegative(),
+    cacheWrite: z.number().nonnegative(),
+  }),
+  contextWindow: z.number().int().positive(),
+  maxTokens: z.number().int().positive(),
+  compat: z.record(z.unknown()).optional(),
+});
+export type ModelDefinition = z.infer<typeof modelDefinitionSchema>;
+
 const modelSpecSchema = z.object({
   provider: z.string().min(1),
   model: z.string().min(1),
   temperature: z.number().min(0).max(2),
   providerRouting: providerRoutingSchema,
+  definition: modelDefinitionSchema.optional(),
 });
+export type ModelSpec = z.infer<typeof modelSpecSchema>;
 
 /**
  * TaskSpec: descripcion autocontenida de una tarea delegada a un worker

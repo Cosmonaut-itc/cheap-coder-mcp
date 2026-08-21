@@ -288,6 +288,7 @@ export function registerImplementTool(server: McpServer, deps: ImplementToolDeps
           model: roleConfig.model,
           temperature: roleConfig.temperature,
           providerRouting: roleConfig.providerRouting,
+          definition: roleConfig.definition,
         },
         prompt,
       };

@@ -3,7 +3,7 @@
 // Nucleo compartido de los runners por rol (run-scout-task.ts,
 // run-worker-task.ts). Centraliza TODO lo que no depende del shape del
 // reporte final del modelo: parseo/validacion de TaskSpec desde stdin, el
-// pin de proveedor Parasail (docs/research/harness-spike.md), la creacion de
+// pin de proveedor (docs/research/harness-spike.md), la creacion de
 // la sesion del pi SDK, el tracking de budget dual (tool-calls + wall time),
 // el UNICO turno de repair, y el emit final + exit code tri-state.
 //
@@ -22,6 +22,7 @@
 import { readFileSync } from "node:fs";
 import { taskSpecSchema, runnerOutputSchema, type RunnerOutcome, type RunnerOutput } from "../types.js";
 import { deriveFilesRead, type ToolExecutionStartLike } from "./derive-files-read.js";
+import { buildModelFromDefinition } from "./build-model.js";
 
 interface UsageAccumulator {
   inputTokens: number | null;
@@ -133,7 +134,11 @@ export async function runRoleTask(options: RunRoleTaskOptions): Promise<void> {
   // Auth resolution en runtime; NUNCA persistido a auth.json ni logueado.
   await modelRuntime.setRuntimeApiKey(spec.model.provider, apiKey);
 
-  const model = modelRuntime.getModel(spec.model.provider, spec.model.model);
+  // El catalogo built-in de pi manda; la `definition` del TaskSpec es el
+  // fallback para ids que ese catalogo no conoce (p.ej. stealth/ox-alpha).
+  const model =
+    modelRuntime.getModel(spec.model.provider, spec.model.model) ??
+    buildModelFromDefinition(spec.model);
   if (!model) {
     emitAndExit("fatal_error", {
       modelOutput: null,
@@ -143,11 +148,11 @@ export async function runRoleTask(options: RunRoleTaskOptions): Promise<void> {
       durationMs: Date.now() - startedAt,
       usage: emptyUsage(),
       rawOutput: "",
-      errorMessage: `modelRuntime.getModel("${spec.model.provider}", "${spec.model.model}") devolvio undefined.`,
+      errorMessage: `modelRuntime.getModel("${spec.model.provider}", "${spec.model.model}") devolvio undefined y el TaskSpec no trae "definition" (agrega el modelo a "modelDefinitions" en config/models.json).`,
     });
   }
 
-  // Pin estricto de proveedor (p.ej. Parasail, sin fallback). Verificado en
+  // Pin estricto de proveedor (p.ej. Stealth, sin fallback). Verificado en
   // docs/research/harness-spike.md (adendum): pi-ai/dist/api/openai-completions.js
   // lee compat.openRouterRouting y lo emite como el campo "provider" del
   // request a OpenRouter. El cast es necesario porque Model<Api> no
@@ -161,7 +166,9 @@ export async function runRoleTask(options: RunRoleTaskOptions): Promise<void> {
 
   const { session } = await createAgentSession({
     cwd: spec.cwd,
-    model,
+    // El cast cubre la rama del fallback: buildModelFromDefinition arma el
+    // mismo shape que getModel(), pero sin el tipo nominal Model<Api>.
+    model: model as NonNullable<Parameters<typeof createAgentSession>[0]>["model"],
     modelRuntime,
     tools: spec.tools,
     sessionManager: SessionManager.inMemory(spec.cwd),

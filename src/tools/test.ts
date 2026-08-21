@@ -301,6 +301,7 @@ export function registerTestTool(server: McpServer, deps: TestToolDeps): void {
           model: roleConfig.model,
           temperature: roleConfig.temperature,
           providerRouting: roleConfig.providerRouting,
+          definition: roleConfig.definition,
         },
         prompt,
       };

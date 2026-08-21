@@ -2,7 +2,7 @@
 // src/harness/runner/run-scout-task.ts
 //
 // Entrypoint delgado del rol "scout" (cheap_coder_explore). Toda la logica
-// compartida con otros roles (parseo de TaskSpec, pin de proveedor Parasail,
+// compartida con otros roles (parseo de TaskSpec, pin de proveedor,
 // budget dual, unico turno de repair, emit final) vive en
 // run-role-task-core.ts (runRoleTaskEntrypoint); este archivo solo aporta lo
 // especifico del rol: como se parsea la salida del modelo y el prompt de
