@@ -14,9 +14,9 @@ const baseSpec: TaskSpec = {
   budget: { maxToolCalls: 60, maxWallTimeMs: 300000 },
   model: {
     provider: "openrouter",
-    model: "qwen/qwen3-coder-next",
+    model: "stealth/ox-alpha",
     temperature: 0.1,
-    providerRouting: { order: ["parasail"], allow_fallbacks: false },
+    providerRouting: { order: ["stealth"], allow_fallbacks: false },
   },
   prompt: "explora esto por favor",
 };
@@ -39,7 +39,7 @@ const validRunnerPayload = {
     outputTokens: 20,
     cacheReadTokens: 0,
     costUsd: 0.0004,
-    provider: "parasail",
+    provider: "stealth",
   },
   rawOutput: JSON.stringify({ summary: "resumen" }),
   errorMessage: null,
@@ -137,7 +137,7 @@ describe("PiSdkHarness", () => {
     expect(result.status).toBe("completed");
     expect(result.escalationReason).toBeNull();
     expect(result.filesRead).toEqual(["src/a.ts"]);
-    expect(result.usage.provider).toBe("parasail");
+    expect(result.usage.provider).toBe("stealth");
   });
 
   it("mapea exit 0 con bloque escalation del modelo a status escalated/worker_declared", async () => {

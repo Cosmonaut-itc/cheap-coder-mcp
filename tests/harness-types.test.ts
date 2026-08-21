@@ -17,9 +17,9 @@ const validSpec = {
   budget: { maxToolCalls: 60, maxWallTimeMs: 300000 },
   model: {
     provider: "openrouter",
-    model: "qwen/qwen3-coder-next",
+    model: "stealth/ox-alpha",
     temperature: 0.1,
-    providerRouting: { order: ["parasail"], allow_fallbacks: false },
+    providerRouting: { order: ["stealth"], allow_fallbacks: false },
   },
   prompt: "explora esto",
 };

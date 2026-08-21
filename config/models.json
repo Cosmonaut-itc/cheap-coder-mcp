@@ -1,24 +1,37 @@
 {
+  "modelDefinitions": {
+    "stealth/ox-alpha": {
+      "name": "Ox Alpha",
+      "api": "openai-completions",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "reasoning": true,
+      "input": ["text"],
+      "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "compat": { "supportsDeveloperRole": false, "thinkingFormat": "openrouter" }
+    }
+  },
   "roles": {
     "scout": {
       "provider": "openrouter",
-      "model": "qwen/qwen3-coder-next",
+      "model": "stealth/ox-alpha",
       "temperature": 0.1,
-      "providerRouting": { "order": ["parasail"], "allow_fallbacks": false },
+      "providerRouting": { "order": ["stealth"], "allow_fallbacks": false },
       "budget": { "maxToolCalls": 60, "maxWallTimeMs": 300000 }
     },
     "worker": {
       "provider": "openrouter",
-      "model": "qwen/qwen3-coder-next",
+      "model": "stealth/ox-alpha",
       "temperature": 0.1,
-      "providerRouting": { "order": ["parasail"], "allow_fallbacks": false },
+      "providerRouting": { "order": ["stealth"], "allow_fallbacks": false },
       "budget": { "maxToolCalls": 120, "maxWallTimeMs": 600000 }
     },
     "tester": {
       "provider": "openrouter",
-      "model": "qwen/qwen3-coder-next",
+      "model": "stealth/ox-alpha",
       "temperature": 0.1,
-      "providerRouting": { "order": ["parasail"], "allow_fallbacks": false },
+      "providerRouting": { "order": ["stealth"], "allow_fallbacks": false },
       "budget": { "maxToolCalls": 80, "maxWallTimeMs": 600000 }
     }
   }

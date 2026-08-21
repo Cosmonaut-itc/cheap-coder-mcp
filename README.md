@@ -1,7 +1,7 @@
 # cheap-coder-mcp
 
-Servidor MCP (stdio) que expone workers baratos de código — Qwen3-Coder-Next
-vía OpenRouter con pin a Parasail — para que un orquestador premium (Claude
+Servidor MCP (stdio) que expone workers baratos de código — `stealth/ox-alpha`
+vía OpenRouter con pin a Stealth — para que un orquestador premium (Claude
 Code, Codex) delegue exploración, cambios acotados y tests **antes** de gastar
 su propio contexto leyendo el repo. Harness del worker: pi SDK
 (`@earendil-works/pi-coding-agent`), un subproceso por tarea.
@@ -21,7 +21,9 @@ no es error: el parcial y el worktree sobreviven. `cheap_coder_ping` queda
 como tool de diagnóstico. Contratos completos en `src/tools/*.ts`;
 vocabulario del dominio en `CONTEXT.md`.
 
-Costo observado con caching: ~$0.004–0.01 por tarea.
+`stealth/ox-alpha` está a $0 por token en OpenRouter (prompt y completion),
+así que hoy el costo por tarea es 0. El presupuesto real que gasta un worker
+es el **tiempo de pared**, no el dinero.
 
 ## Requisitos
 
@@ -35,7 +37,7 @@ Costo observado con caching: ~$0.004–0.01 por tarea.
 npm install       # instala dependencias
 npm run typecheck # tsc --noEmit
 npm run build     # compila a dist/
-npm test          # vitest run (136 tests)
+npm test          # vitest run (143 tests)
 npm start         # node dist/server.js (requiere build previo)
 npm run dev       # tsx src/server.ts
 ```
@@ -70,14 +72,17 @@ de transporte (input, Envelope, veto, cierre de worktree) en
 - `src/tools/` — explore/implement/test más helpers compartidos del Envelope
   (truncado server-side, `taskId`, validación de paths, raíz git).
 - `src/harness/` — seam `WorkerHarness` y adapter `PiSdkHarness`: runner en
-  subproceso por rol, pin Parasail vía `model.compat.openRouterRouting`, un
-  turno de repair para JSON inválido.
+  subproceso por rol, pin de proveedor vía `model.compat.openRouterRouting`,
+  un turno de repair para JSON inválido. Si el catálogo built-in de pi no
+  conoce el modelo (el caso de `stealth/ox-alpha`), el runner construye el
+  `Model` desde `modelDefinitions` (`src/harness/runner/build-model.ts`).
 - `src/worktree/` — worktrees por tarea en `../.cheap-coder/worktrees/task-<id>`
   (branch `cheap-coder/task-<id>`), conservados en `completed` y `escalated`;
   `changedFiles`/`diffSummary` se derivan solo de git.
 - `src/telemetry/usage.ts` — append atómico JSONL a `telemetry/usage.jsonl`
   (configurable vía `CHEAP_CODER_TELEMETRY_PATH`).
-- `config/models.json` — modelo, pin de provider y budgets por rol.
+- `config/models.json` — modelo, pin de provider y budgets por rol, más el
+  catálogo `modelDefinitions` de modelos que pi no trae de fábrica.
 
 Más detalle: `docs/cheap-coder-mcp-architecture.md` y `HANDOFF.md`.
 

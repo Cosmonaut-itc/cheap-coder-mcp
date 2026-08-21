@@ -20,9 +20,9 @@ import type { TelemetryEvent } from "../src/telemetry/usage.js";
 
 const roleConfig = {
   provider: "openrouter",
-  model: "qwen/qwen3-coder-next",
+  model: "stealth/ox-alpha",
   temperature: 0.1,
-  providerRouting: { order: ["parasail"], allow_fallbacks: false },
+  providerRouting: { order: ["stealth"], allow_fallbacks: false },
   budget: { maxToolCalls: 60, maxWallTimeMs: 300000 },
 };
 
@@ -46,7 +46,7 @@ function baseTaskResult(overrides: Partial<TaskResult> = {}): TaskResult {
       outputTokens: 80,
       cacheReadTokens: 0,
       costUsd: 0.002,
-      provider: "parasail",
+      provider: "stealth",
     },
     rawOutput: JSON.stringify({ summary: "resumen de la exploracion" }),
     errorMessage: null,
@@ -275,7 +275,7 @@ describe("cheap_coder_explore (integracion via MCP client, harness falso)", () =
 
     expect(telemetrySink).toHaveLength(1);
     expect(telemetrySink[0]!.taskId).toBe("task-fixed-id");
-    expect(telemetrySink[0]!.provider).toBe("parasail");
+    expect(telemetrySink[0]!.provider).toBe("stealth");
   });
 
   it("un override parcial de budget (solo maxToolCalls) conserva el maxWallTimeMs del rol", async () => {

@@ -2,6 +2,11 @@
 
 > Documento de traspaso para que un agente nuevo continúe el trabajo sin la
 > conversación original. Fecha: 2026-08-15. Idioma de trabajo: español.
+>
+> **Registro histórico.** El modelo del worker dejó de ser Qwen3-Coder-Next el
+> 2026-08-21: ahora es `stealth/ox-alpha` (gratis, pin al provider Stealth).
+> Los precios y las comparativas de costo de aquí abajo son de Qwen y ya no
+> aplican. El estado vigente vive en `README.md` y `config/models.json`.
 
 ## Contexto
 

@@ -29,9 +29,9 @@ function initRepoWithCommit(dir: string): void {
 
 const roleConfig = {
   provider: "openrouter",
-  model: "qwen/qwen3-coder-next",
+  model: "stealth/ox-alpha",
   temperature: 0.1,
-  providerRouting: { order: ["parasail"], allow_fallbacks: false },
+  providerRouting: { order: ["stealth"], allow_fallbacks: false },
   budget: { maxToolCalls: 80, maxWallTimeMs: 600000 },
 };
 
@@ -54,7 +54,7 @@ function baseTaskResult(overrides: Partial<TaskResult> = {}): TaskResult {
       outputTokens: 80,
       cacheReadTokens: 0,
       costUsd: 0.002,
-      provider: "parasail",
+      provider: "stealth",
     },
     rawOutput: JSON.stringify({ summary: "reproduje el fallo" }),
     errorMessage: null,
